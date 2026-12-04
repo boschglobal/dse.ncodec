@@ -19,6 +19,14 @@ DSE_CLIB_REPO ?= https://github.com/boschglobal/dse.clib
 DSE_CLIB_VERSION ?= 1.1.7
 export DSE_CLIB_URL ?= $(DSE_CLIB_REPO)/archive/refs/tags/v$(DSE_CLIB_VERSION).zip
 
+DSE_FMI_REPO ?= https://github.com/boschglobal/dse.fmi
+DSE_FMI_VERSION ?= 1.2.22
+export DSE_FMI_URL ?= $(DSE_FMI_REPO)/archive/refs/tags/v$(DSE_FMI_VERSION).zip
+
+DSE_MODELC_REPO ?= https://github.com/boschglobal/dse.modelc
+DSE_MODELC_VERSION ?= 2.5.2
+export DSE_MODELC_URL ?= $(DSE_MODELC_REPO)/archive/refs/tags/v$(DSE_MODELC_VERSION).zip
+
 
 ###############
 ## Build parameters.

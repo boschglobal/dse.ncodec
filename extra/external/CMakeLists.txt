@@ -53,6 +53,26 @@ FetchContent_Declare(dse_clib
 )
 FetchContent_MakeAvailable(dse_clib)
 
+# DSE FMI
+# -------
+FetchContent_Declare(dse_fmi
+    URL                 $ENV{DSE_FMI_URL}
+    HTTP_USERNAME       $ENV{DSE_FMI_URL_USER}
+    HTTP_PASSWORD       $ENV{DSE_FMI_URL_TOKEN}
+    SOURCE_DIR          "$ENV{EXTERNAL_BUILD_DIR}/dse.fmi"
+)
+FetchContent_MakeAvailable(dse_fmi)
+
+# DSE ModelC
+# ----------
+FetchContent_Declare(dse_modelc
+    URL                 $ENV{DSE_MODELC_URL}
+    HTTP_USERNAME       $ENV{DSE_MODELC_URL_USER}
+    HTTP_PASSWORD       $ENV{DSE_MODELC_URL_TOKEN}
+    SOURCE_DIR          "$ENV{EXTERNAL_BUILD_DIR}/dse.modelc"
+)
+FetchContent_MakeAvailable(dse_modelc)
+
 
 # OSS Sources
 # ===========
@@ -77,4 +97,6 @@ function(oss_copy src dst)
 endfunction()
 oss_copy(${abs_SOURCE_DIR} boschglobal/automotive-bus-schema)
 oss_copy(${dse_clib_SOURCE_DIR} boschglobal/dse.clib)
+oss_copy(${dse_fmi_SOURCE_DIR} boschglobal/dse.fmi)
+oss_copy(${dse_modelc_SOURCE_DIR} boschglobal/dse.modelc)
 oss_copy(dse_external_dl_build dlfcn-win32/dlfcn-win32)

@@ -40,15 +40,19 @@ option(DSE_NCODEC_BUILD_EXAMPLES "Build DSE NCodec examples" ${PROJECT_IS_TOP_LE
 add_subdirectory(ncodec)
 add_subdirectory(pdunet)
 add_subdirectory(diagnet)
+if(DSE_NCODEC_BUILD_EXAMPLES)
+    add_subdirectory(examples EXCLUDE_FROM_ALL)
+endif()
 
 
 # Example Targets
 # ===============
-if(PROJECT_IS_TOP_LEVEL)
+if(PROJECT_IS_TOP_LEVEL AND DSE_NCODEC_BUILD_EXAMPLES)
     add_custom_target(examples
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/ncodec/examples" --parallel
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/pdunet/examples" --parallel
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/diagnet/examples" --parallel
+        COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/examples" --parallel
         COMMENT "Building ncodec, pdunet and diagnet examples"
     )
 
@@ -56,6 +60,7 @@ if(PROJECT_IS_TOP_LEVEL)
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/ncodec/examples" --target install --parallel
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/pdunet/examples" --target install --parallel
         COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/diagnet/examples" --target install --parallel
+        COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}/examples" --target install --parallel
         DEPENDS examples
         COMMENT "Installing ncodec, pdunet and diagnet examples"
     )
