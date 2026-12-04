@@ -87,10 +87,20 @@ char* ncodec_ascii85_decode(const char* source, size_t* len)
     /*
     Decode is 5 -> 4, or 1 -> 4 for 'z' case. Calculate parameters with
     necessary corrections.
+    A 'z' is only a zero-group shorthand at a group boundary; a 'z' at any
+    other position is an ordinary base85 digit (value 89). Counting every
+    'z' as a shorthand corrupts the length/padding math and shifts the
+    group grid, so the final group reads past the padded buffer.
     */
     int z_count = 0;
+    int group_pos = 0;
     for (const char* p = source; *p; p++) {
-        if (*p == 'z') z_count++;
+        if (*p == 'z' && group_pos == 0) {
+            z_count++;
+            /* 'z' consumes a whole group; group position stays 0. */
+        } else {
+            group_pos = (group_pos + 1) % 5;
+        }
     }
     int required = (strlen(source) - z_count + 4) / 5 * 4 + z_count * 4;
     int source_len = strlen(source) + z_count * 4;
