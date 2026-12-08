@@ -1,0 +1,51 @@
+# Copyright 2026 Robert Bosch GmbH
+#
+# SPDX-License-Identifier: Apache-2.0
+
+"""AB codec C types and constants (re-exported from ``_ffi.ab``)."""
+
+from ._ffi.ab import (
+    CAN_BASE_FRAME,
+    CAN_EXTENDED_FRAME,
+    CAN_FD_BASE_FRAME,
+    CAN_FD_EXTENDED_FRAME,
+    NCODEC_PDU_TRANSPORT_CAN,
+    NCODEC_PDU_TRANSPORT_FLEXRAY,
+    NCODEC_PDU_TRANSPORT_IP,
+    NCODEC_PDU_TRANSPORT_NONE,
+    NCODEC_PDU_TRANSPORT_STRUCT,
+    PDU_CAN_BASE_FRAME,
+    PDU_CAN_EXTENDED_FRAME,
+    PDU_CAN_FD_BASE_FRAME,
+    PDU_CAN_FD_EXTENDED_FRAME,
+    PDU_CAN_FRAME_DATA,
+    PDU_CAN_FRAME_ERROR,
+    PDU_CAN_FRAME_OVERLOAD,
+    PDU_CAN_FRAME_REMOTE,
+    NCodecCanMessage,
+    NCodecPdu,
+    NCodecPduCanMessageMetadata,
+)
+
+__all__ = [
+    "CAN_BASE_FRAME",
+    "CAN_EXTENDED_FRAME",
+    "CAN_FD_BASE_FRAME",
+    "CAN_FD_EXTENDED_FRAME",
+    "NCODEC_PDU_TRANSPORT_CAN",
+    "NCODEC_PDU_TRANSPORT_FLEXRAY",
+    "NCODEC_PDU_TRANSPORT_IP",
+    "NCODEC_PDU_TRANSPORT_NONE",
+    "NCODEC_PDU_TRANSPORT_STRUCT",
+    "PDU_CAN_BASE_FRAME",
+    "PDU_CAN_EXTENDED_FRAME",
+    "PDU_CAN_FD_BASE_FRAME",
+    "PDU_CAN_FD_EXTENDED_FRAME",
+    "PDU_CAN_FRAME_DATA",
+    "PDU_CAN_FRAME_ERROR",
+    "PDU_CAN_FRAME_OVERLOAD",
+    "PDU_CAN_FRAME_REMOTE",
+    "NCodecCanMessage",
+    "NCodecPdu",
+    "NCodecPduCanMessageMetadata",
+]

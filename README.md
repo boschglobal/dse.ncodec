@@ -73,6 +73,8 @@ dse.ncodec
 │   ├── pdunet.c            # PDUNet API implementation
 │   └── pdunet.h            # PDUNet API headers
 ├── extra                   # Build infrastructure
+│   └── python/packages
+│       └── dse-ncodec/     # Network codec support
 ├── licenses                # Third-party licenses
 └── tests                   # Unit and end-to-end tests
 ```

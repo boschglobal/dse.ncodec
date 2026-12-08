@@ -97,13 +97,57 @@ jobs:
             sandbox_out.tar.gz
           retention-days: 1
 
+  python:
+    runs-on: [ubuntu-latest]
+    needs: [build]
+    strategy:
+      matrix:
+        include:
+          - package_arch: linux-amd64
+            wheel_platform: linux_x86_64
+          - package_arch: windows-x64
+            wheel_platform: win_amd64
+          - package_arch: windows-x86
+            wheel_platform: win32
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download build sandbox
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ env.package_name }}-${{ matrix.package_arch }}-sandbox
+          path: .
+
+      - name: Restore build sandbox
+        run: tar xzf sandbox_out.tar.gz
+
+      - name: Set Python release version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: echo "PYTHON_PACKAGE_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+
+      - name: Build Python distributions
+        env:
+          WHEEL_PLATFORM: ${{ matrix.wheel_platform }}
+        run: make -C extra/python build
+
+      - name: Run tests
+        if: matrix.package_arch == 'linux-amd64'
+        run: make -C extra/python test
+
+      - name: Upload Python wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: Python-${{ matrix.package_arch }}-wheels
+          path: extra/python/dist/python/*.whl
+          if-no-files-found: error
+          retention-days: 1
+
   test_e2e:
     runs-on: [ubuntu-latest]
     needs: [build]
-    container:
-      image: ghcr.io/boschglobal/dse-testscript:latest
-      volumes:
-        - /var/run/docker.sock:/var/run/docker.sock
     steps:
       - uses: actions/checkout@v7
         with:
@@ -152,7 +196,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: [ubuntu-latest]
-    needs: [build, test_e2e]
+    needs: [build, test_e2e, python]
     permissions:
       contents: write
     steps:
@@ -219,3 +263,24 @@ jobs:
         run: |
           gh release upload "$tag" \
             "${{ github.workspace }}/_dist/${{ env.package_name }}-${{ env.PACKAGE_VERSION }}-${{ matrix.package_arch }}.${{ env.PACKAGE_EXT }}"
+
+  publish_python:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    needs: [release]
+    permissions:
+      contents: write
+    steps:
+      - name: Download Python wheels
+        uses: actions/download-artifact@v8
+        with:
+          pattern: Python-*-wheels
+          path: python-wheels
+          merge-multiple: true
+
+      - name: Upload Release Assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          tag: ${{ github.ref_name }}
+        run: gh release upload "$tag" python-wheels/*.whl

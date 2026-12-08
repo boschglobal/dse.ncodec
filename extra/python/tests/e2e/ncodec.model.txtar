@@ -1,0 +1,32 @@
+# SETUP: install DSE wheels and copy the network FMU
+cd $REPODIR
+env SCRIPTS=$REPODIR/extra/python/tests/scripts
+exec sh $SCRIPTS/setup.sh
+cp $REPODIR/dse/build/_out/examples/fmu/network/fmi2/network.fmu $WORKDIR/network.fmu
+
+# TEST: exchange CAN messages with an attached network FMU model
+exec sh $SCRIPTS/run.sh $WORK/test.py
+cmp stdout $WORK/expected.stdout
+
+-- expected.stdout --
+t=0.0005 counter=1.0 id=0x200 data=b'\x01'
+t=0.0010 counter=2.0 id=0x200 data=b'\x02'
+t=0.0015 counter=3.0 id=0x200 data=b'\x03'
+final counter=4.0
+-- test.py --
+from dse.fmpy import Fmpy
+from dse.ncodec import ncodec
+from dse.simulation import Simulation
+
+
+@ncodec()
+def do_step(sim, t, dt):
+    sim.network["can"].send(0x123, b"Hello")
+    for msg in sim.network["can"].recv():
+        print(f"t={t:.4f} counter={sim.signal['counter'].value} id={msg.id:#x} data={msg.data!r}")
+
+
+sim = Simulation(end_time=0.002, step_size=0.0005)
+sim.attach(Fmpy("network.fmu"))
+with sim.run(do_step):
+    print(f"final counter={sim.signal['counter'].value}")
