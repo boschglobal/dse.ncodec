@@ -19,8 +19,8 @@ from .structs import (
 
 def stream_bytes(lib, nc) -> bytes:
     """Copy of the stream content; the stream position is unchanged."""
-    vtable = NCodecInstance.from_address(nc).stream.contents
     pos = check(lib.ncodec_tell(nc), "ncodec_tell")
+    vtable = NCodecInstance.from_address(nc).stream.contents
     check(lib.ncodec_seek(nc, 0, NCODEC_SEEK_SET), "ncodec_seek")
     data = POINTER(c_uint8)()
     length = c_size_t(0)
