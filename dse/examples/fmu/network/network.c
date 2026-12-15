@@ -180,7 +180,7 @@ FMI_EXPORT Status fmi2DoStep(
     n->counter += 1;
 
     /* Send a CAN message carrying the counter. */
-    uint8_t payload[1] = { (uint8_t)n->counter };
+    uint8_t payload[1] = { (uint8_t)(uint64_t)n->counter };
     NCodecPdu msg = {
         .id = 0x200,
         .payload = payload,
