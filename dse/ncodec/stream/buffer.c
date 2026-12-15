@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <dse/platform.h>
 #include <dse/ncodec/codec.h>
+#include <dse/ncodec/stream/stream.h>
 
 #define UNUSED(x) ((void)x)
 

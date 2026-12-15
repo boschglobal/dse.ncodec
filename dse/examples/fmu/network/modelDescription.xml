@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fmiModelDescription
+    fmiVersion="2.0"
+    modelName="network"
+    guid="{22f1d258-1026-49ed-bad9-318356a4f292}"
+    numberOfEventIndicators="0">
+    <CoSimulation modelIdentifier="fmu2network" canHandleVariableCommunicationStepSize="true"/>
+    <DefaultExperiment startTime="0" stopTime="0.002" stepSize="0.0005"/>
+    <ModelVariables>
+        <ScalarVariable name="counter" valueReference="1" causality="output" variability="discrete" initial="exact">
+            <Real start="0"/>
+        </ScalarVariable>
+        <ScalarVariable name="can_rx" valueReference="2" causality="input" variability="discrete">
+            <String start=""/>
+            <Annotations>
+                <Tool name="dse.standards.fmi-ls-binary-to-text">
+                    <Annotation name="encoding">ascii85</Annotation>
+                </Tool>
+                <Tool name="dse.standards.fmi-ls-binary-codec">
+                    <Annotation name="mimetype">application/x-automotive-bus; interface=stream; type=pdu; schema=fbs; swc_id=23; ecu_id=5</Annotation>
+                </Tool>
+            </Annotations>
+        </ScalarVariable>
+        <ScalarVariable name="can_tx" valueReference="3" causality="output" variability="discrete" initial="exact">
+            <String start=""/>
+            <Annotations>
+                <Tool name="dse.standards.fmi-ls-binary-to-text">
+                    <Annotation name="encoding">ascii85</Annotation>
+                </Tool>
+                <Tool name="dse.standards.fmi-ls-binary-codec">
+                    <Annotation name="mimetype">application/x-automotive-bus; interface=stream; type=pdu; schema=fbs; swc_id=23; ecu_id=5</Annotation>
+                </Tool>
+            </Annotations>
+        </ScalarVariable>
+    </ModelVariables>
+    <ModelStructure>
+        <Outputs><Unknown index="1"/><Unknown index="3"/></Outputs>
+    </ModelStructure>
+</fmiModelDescription>

@@ -19,10 +19,6 @@ DSE_CLIB_REPO ?= https://github.com/boschglobal/dse.clib
 DSE_CLIB_VERSION ?= 1.1.9
 export DSE_CLIB_URL ?= $(DSE_CLIB_REPO)/archive/refs/tags/v$(DSE_CLIB_VERSION).zip
 
-DSE_FMI_REPO ?= https://github.com/boschglobal/dse.fmi
-DSE_FMI_VERSION ?= 1.2.22
-export DSE_FMI_URL ?= $(DSE_FMI_REPO)/archive/refs/tags/v$(DSE_FMI_VERSION).zip
-
 DSE_MODELC_REPO ?= https://github.com/boschglobal/dse.modelc
 DSE_MODELC_VERSION ?= 2.5.2
 export DSE_MODELC_URL ?= $(DSE_MODELC_REPO)/archive/refs/tags/v$(DSE_MODELC_VERSION).zip
@@ -91,6 +87,7 @@ endif
 # Clang Format: files/directories to format, and paths to exclude.
 # Add to (+=) or remove from (FORMAT_EXCLUDE) these lists as required.
 FORMAT_PATHS := \
+	dse/examples \
 	dse/ncodec/codec.c \
 	dse/ncodec/codec.h \
 	dse/ncodec/codec/ab \
@@ -167,7 +164,10 @@ do-update:
 	sed -i -E '/^__flatbuffers_build_scalar_field/s/(DidSelector|DidIdentity)_identifier,/\1_did_identifier,/g; s/(DidSelector|DidIdentity)_identifier_(add|pick)\(/\1_did_identifier_\2(/g' $(SRC_DIR)/schema/abs/diagnostic/xil_builder.h
 	cp $(EXTERNAL_BUILD_DIR)/dse.clib/dse/platform.h $(NAMESPACE)/platform.h
 	cp $(EXTERNAL_BUILD_DIR)/dse.clib/dse/clib/util/ascii85.c $(NAMESPACE)/ncodec/stream/ascii85.c
-	sed -i 's/dse_ascii85_/ncodec_ascii85_/g' $(NAMESPACE)/ncodec/stream/ascii85.c
+	# Rename to the NCodec API, and include its declarations so they are exported.
+	sed -i -e 's/dse_ascii85_/ncodec_ascii85_/g' \
+		-e '/^#include <string.h>/a #include <dse/ncodec/stream/stream.h>' \
+		$(NAMESPACE)/ncodec/stream/ascii85.c
 
 .PHONY: format
 format:

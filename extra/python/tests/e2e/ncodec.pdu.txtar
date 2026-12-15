@@ -1,0 +1,27 @@
+# SETUP: install DSE wheels
+cd $REPODIR
+env SCRIPTS=$REPODIR/extra/python/tests/scripts
+exec sh $SCRIPTS/setup.sh
+
+# TEST: exchange a CAN PDU and preserve sender and transport metadata
+exec sh $SCRIPTS/run.sh $WORK/test.py
+cmp stdout $WORK/expected.stdout
+
+-- expected.stdout --
+id=0x123 from swc=1 data=b'Hello'
+  can: format=0 interface=1
+-- test.py --
+from dse import ncodec
+from dse.ncodec import CanMeta, Pdu, ab
+
+with ncodec.open(swc_id=1, ecu_id=1) as sender, ncodec.open(swc_id=2, ecu_id=2) as receiver:
+    sender.write(Pdu(
+        id=0x123,
+        data=b"Hello",
+        meta=CanMeta(frame_format=ab.PDU_CAN_BASE_FRAME, interface_id=1),
+    ))
+    sender.flush()
+    receiver.set_stream_bytes(sender.stream_bytes())
+    pdu = receiver.read()
+    print(f"id=0x{pdu.id:x} from swc={pdu.swc_id} data={pdu.data!r}")
+    print(f"  can: format={pdu.meta.frame_format} interface={pdu.meta.interface_id}")
