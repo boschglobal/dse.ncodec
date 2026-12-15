@@ -152,7 +152,7 @@ class _NCodecStep:
     """Step function wrapper: opens the networks at the first step, ``close()`` closes them."""
 
     def __init__(self, fn: StepFn, swc_id: int, ecu_id: int, nets: Mapping[str, NetSpec] | None):
-        functools.update_wrapper(self, fn)
+        functools.update_wrapper(self, fn, updated=())
         self._fn = fn
         self._args = (swc_id, ecu_id, nets)
         self._nc: NCodec | None = None
