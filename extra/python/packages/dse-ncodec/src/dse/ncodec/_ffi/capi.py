@@ -90,6 +90,13 @@ def _bind(lib: ctypes.CDLL) -> None:
     lib.ncodec_close.restype = None
     lib.ncodec_close.argtypes = [p]
 
+    def release_trace_refs(result, _func, args):
+        address = getattr(args[0], "value", args[0])
+        _trace_refs.pop(address, None)
+        return result
+
+    lib.ncodec_close.errcheck = release_trace_refs
+
     lib.ncodec_seek.restype = c_int64
     lib.ncodec_seek.argtypes = [p, c_size_t, c_int32]
 
