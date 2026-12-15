@@ -52,8 +52,13 @@ def _params(mimetype: str) -> tuple[str, dict[str, str]]:
 
 def supported(mimetype: str) -> bool:
     """True if NCodec can handle a stream with this mimetype (PDU stream)."""
-    _, params = _params(mimetype)
-    return params.get("type") == "pdu" and params.get("interface") == "stream"
+    media, params = _params(mimetype)
+    return (
+        media == "application/x-automotive-bus"
+        and params.get("type") == "pdu"
+        and params.get("interface") == "stream"
+        and params.get("schema") == "fbs"
+    )
 
 
 def find_streams(sim: Simulation) -> Iterator[Stream]:
