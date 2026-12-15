@@ -10,7 +10,6 @@ from ctypes import byref
 
 from ._ffi import capi
 from ._ffi.stream import set_stream_bytes, stream_bytes
-from ._ffi.structs import NCODEC_SEEK_SET
 from .exceptions import NCodecError, check
 from .pdu import Pdu
 
@@ -55,8 +54,11 @@ class Codec:
         return pdu
 
     def rewind(self) -> None:
-        """Move the stream position to the beginning (read back own PDUs)."""
-        self._lib.ncodec_seek(self._nc, 0, NCODEC_SEEK_SET)
+        """Read the stream again from the beginning (e.g. own flushed PDUs).
+
+        Resets the reader: PDUs written but not flushed are discarded.
+        """
+        self.set_stream_bytes(self.stream_bytes())
 
     def truncate(self) -> None:
         """End of a cycle: reset the stream and the reader."""
@@ -67,7 +69,10 @@ class Codec:
         return stream_bytes(self._lib, self._nc)
 
     def set_stream_bytes(self, data: bytes) -> None:
-        """Replace the stream content (incoming data)."""
+        """Replace the stream content (incoming data) and reset the reader.
+
+        PDUs written but not flushed are discarded.
+        """
         set_stream_bytes(self._lib, self._nc, data)
 
     def close(self) -> None:

@@ -38,11 +38,11 @@ class Net:
         self._senders: list[SendFn] = []
         self._receivers: list[ReceiveFn] = []
         self._received: deque[Pdu] = deque()
-        self._written = 0
+        self._pending: list[Pdu] = []  # encoded by push(), so receivers can also send
 
     def send(self, id: int, data: bytes, meta: Meta | None = None) -> None:
         """Send a PDU in this step (``meta`` defaults to the net's ``meta``)."""
-        self._write(Pdu(id=id, data=data, meta=meta if meta is not None else self.meta))
+        self._pending.append(Pdu(id=id, data=data, meta=meta if meta is not None else self.meta))
 
     def recv(self) -> Iterator[Pdu]:
         """Yield (and remove) the PDUs received in this step."""
@@ -77,19 +77,18 @@ class Net:
     def push(self, t: float) -> None:
         """Encode the sent PDUs into the model's input stream (after the step)."""
         for fn in self._senders:
-            for pdu in fn(t):
-                self._write(pdu)
-        if not self._written:
+            self._pending.extend(fn(t))
+        if not self._pending:
             self.stream.write(b"")
             return
-        self.codec.flush()
-        self.stream.write(self.codec.stream_bytes())
-        self.codec.truncate()
-        self._written = 0
-
-    def _write(self, pdu: Pdu) -> None:
-        self.codec.write(pdu)
-        self._written += 1
+        try:
+            for pdu in self._pending:
+                self.codec.write(pdu)
+            self.codec.flush()
+            self.stream.write(self.codec.stream_bytes())
+        finally:
+            self._pending.clear()
+            self.codec.truncate()
 
 
 class NCodec:
@@ -114,6 +113,8 @@ class NCodec:
                 stream_name, meta = spec if isinstance(spec, tuple) else (spec, None)
                 if stream_name not in streams:
                     raise ValueError(f"net {name!r}: no supported stream {stream_name!r}")
+                if any(net.stream.name == stream_name for net in self.net.values()):
+                    raise ValueError(f"net {name!r}: stream {stream_name!r} already used")
                 stream = streams[stream_name]
                 codec = Codec(node_mimetype(stream.mimetype, swc_id, ecu_id))
                 self.net[name] = Net(stream, codec, meta)

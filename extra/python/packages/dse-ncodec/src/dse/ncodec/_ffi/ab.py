@@ -11,6 +11,7 @@ from ctypes import (
     POINTER,
     Structure,
     Union,
+    alignment,
     c_double,
     c_int,
     c_size_t,
@@ -18,6 +19,8 @@ from ctypes import (
     c_uint16,
     c_uint32,
     c_uint64,
+    c_void_p,
+    sizeof,
 )
 
 # -------------------------- frame.h --------------------------------------
@@ -76,9 +79,13 @@ PDU_CAN_FRAME_REMOTE = 1
 PDU_CAN_FRAME_ERROR = 2
 PDU_CAN_FRAME_OVERLOAD = 3
 
-# Size of the C transport union (largest member: FlexRay). The layout test
-# checks sizeof(NCodecPdu) == 240.
-_TRANSPORT_SIZE = 184
+# Size of the C transport union (largest member: FlexRay), by pointer size and
+# uint64_t alignment, as measured with the C compilers of each platform.
+_TRANSPORT_SIZE = {
+    (8, 8): 184,  # 64-bit Linux and Windows
+    (4, 8): 160,  # 32-bit Windows
+    (4, 4): 156,  # 32-bit Linux
+}[(sizeof(c_void_p), alignment(c_uint64))]
 
 
 class NCodecPduCanMessageMetadata(Structure):
@@ -93,11 +100,12 @@ class NCodecPduCanMessageMetadata(Structure):
 
 
 class _Transport(Union):
-    """The ``transport`` union (c_uint64 padding keeps the 8 byte alignment)."""
+    """The ``transport`` union (``_align`` gives it the alignment of the C union)."""
 
     _fields_ = [
         ("can_message", NCodecPduCanMessageMetadata),
-        ("_size", c_uint64 * (_TRANSPORT_SIZE // 8)),
+        ("_size", c_uint8 * _TRANSPORT_SIZE),
+        ("_align", c_uint64),
     ]
 
 

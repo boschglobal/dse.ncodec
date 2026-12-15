@@ -154,6 +154,27 @@ def test_sender_and_receiver_decorators(lib):
     assert first == second == [7]
 
 
+def test_receiver_can_reply(lib):
+    model = FakeBusModel()  # echoes every PDU in its next step
+    with NCodec(model.sim, swc_id=1, ecu_id=1) as nc:
+        net = nc.net["network_0_0"]
+        net.receiver(lambda t, pdu: net.send(pdu.id + 1, b"reply") if pdu.id == 7 else None)
+        net.send(7, b"x", CanMeta())
+        nc.push(t=0)
+        model.step()
+        nc.pull(t=model.sim.time)  # receives 7, replies 8
+        nc.push(t=model.sim.time)
+        model.step()
+        nc.pull(t=model.sim.time)
+        assert [pdu.id for pdu in net.recv()] == [8]
+
+
+def test_nets_with_the_same_stream_are_rejected(lib):
+    model = FakeBusModel()
+    with pytest.raises(ValueError, match="stream 'network_0_0' already used"):
+        NCodec(model.sim, swc_id=1, ecu_id=1, nets={"A": "network_0_0", "B": "network_0_0"})
+
+
 def test_nothing_sent_gives_empty_stream(lib):
     model = FakeBusModel()
     with NCodec(model.sim, swc_id=1, ecu_id=1) as nc:

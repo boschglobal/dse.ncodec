@@ -24,8 +24,11 @@ def test_ab_reexports_the_ffi_types():
 
 
 def test_pdu_has_the_c_layout():
-    # Pdu adds no fields: same size, same fields as the C structure.
-    assert ctypes.sizeof(Pdu) == ctypes.sizeof(ab.NCodecPdu) == 240
+    # Pdu adds no fields: same size, same fields as the C structure (per ABI, as
+    # measured with the C compilers; the layout tests compare with the native C).
+    expected = {(8, 8): 240, (4, 8): 200, (4, 4): 196}
+    abi = (ctypes.sizeof(ctypes.c_void_p), ctypes.alignment(ctypes.c_uint64))
+    assert ctypes.sizeof(Pdu) == ctypes.sizeof(ab.NCodecPdu) == expected[abi]
     assert Pdu._fields_ is ab.NCodecPdu._fields_
 
 
@@ -122,6 +125,35 @@ def test_read_pdu_survives_the_next_read(lib):
         first, second = nc.read(), nc.read()
         assert (first.id, first.data) == (1, b"first")
         assert (second.id, second.data) == (2, b"second")
+
+
+@pytest.mark.integration
+def test_stream_bytes_keeps_the_stream_position(lib):
+    # A copy of the stream must not make the next flush overwrite earlier PDUs.
+    with ncodec.open(swc_id=1, ecu_id=1, loopback=True) as nc:
+        nc.write(Pdu(id=1, data=b"a"))
+        nc.flush()
+        first = nc.stream_bytes()
+        nc.write(Pdu(id=2, data=b"b"))
+        nc.flush()
+        assert nc.stream_bytes().startswith(first)
+        nc.rewind()
+        assert [nc.read().id, nc.read().id] == [1, 2]
+
+
+@pytest.mark.integration
+def test_stream_can_be_read_again(lib):
+    # Replacing the stream, or rewinding it, resets the reader of the codec.
+    with ncodec.open(swc_id=1, ecu_id=1) as a, ncodec.open(swc_id=2, ecu_id=2) as b:
+        a.write(Pdu(id=7, data=b"ping"))
+        a.flush()
+        data = a.stream_bytes()
+        for _ in range(2):
+            b.set_stream_bytes(data)
+            assert b.read().id == 7
+            assert b.read() is None
+        b.rewind()
+        assert b.read().id == 7
 
 
 @pytest.mark.integration
