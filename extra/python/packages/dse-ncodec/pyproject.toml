@@ -13,7 +13,7 @@ description = "Python (ctypes) interface to the DSE NCodec C library"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "third_party/*/*/*"]
 authors = [{ name = "Robert Bosch GmbH" }]
 dependencies = ["boschglobal-dse>=0.0.1"]
 

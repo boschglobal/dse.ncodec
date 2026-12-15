@@ -12,6 +12,14 @@ WHEEL_PLATFORM ?=
 DSE_WHEEL_DIR  ?= $(wildcard $(REPO_DIR)/../dse.modelc/extra/python/dist/python)
 TESTSCRIPT_PYTHON_IMAGE ?= dse-ncodec-testscript-python:local
 E2E_TESTS      ?= $(sort $(wildcard $(CURDIR)/tests/e2e/*.txtar))
+
+LICENSE_FILES = \
+	licenses/boschglobal/dse.clib/LICENSE:boschglobal/dse.clib/LICENSE \
+	licenses/boschglobal/dse.clib/NOTICE:boschglobal/dse.clib/NOTICE \
+	dse/ncodec/schema/abs/flatcc/src/LICENSE:dvidelabs/flatcc/LICENSE \
+	dse/ncodec/schema/abs/flatcc/include/flatcc/portable/LICENSE:dvidelabs/flatcc/LICENSE.portable \
+	licenses/dlfcn-win32/dlfcn-win32/COPYING:dlfcn-win32/dlfcn-win32/COPYING
+
 ifdef SAVE
 TESTSCRIPT_E2E_SAVE := -work
 endif
@@ -46,8 +54,9 @@ PYTHON_CLEAN_RUN = docker run --rm \
 	--workdir /repo/extra/python
 
 .PHONY: all help build test test_pytest test_e2e lint
-.PHONY: clean cleanall do-cleanall prepare-cache prepare-dependencies do-build do-sync
-.PHONY: do-test-pytest do-test_testscript-e2e do-testscript-image do-lint
+.PHONY: clean cleanall prepare-cache prepare-dependencies
+.PHONY: .do-cleanall .do-build .do-sync .do-prepare .do-licenses .do-package
+.PHONY: .do-test-pytest .do-test_testscript-e2e .do-testscript-image .do-lint
 all: build
 
 help:
@@ -74,40 +83,50 @@ build: prepare-cache
 	@$(PYTHON_RUN) --volume '$(LIB_DIR)':/native:ro \
 		--env PYTHON_PACKAGE_VERSION='$(PYTHON_PACKAGE_VERSION)' \
 		--env NCODEC_WHEEL_PLATFORM='$(WHEEL_PLATFORM)' \
-		$(PYTHON_IMAGE) $(MAKE) do-build
+		$(PYTHON_IMAGE) $(MAKE) .do-build
 
-do-build:
+.do-build: .do-prepare .do-licenses .do-package
+
+.do-prepare:
 	@set -eu; \
-	mkdir -p build; \
-	stage=$$(mktemp -d build/python.XXXXXX); \
-	trap 'rm -rf "$$stage"' EXIT; \
-	cp -R packages "$$stage/packages"; \
-	mkdir "$$stage/python"; \
+	rm -rf build/packages/dse-ncodec build/wheel build/python; \
+	mkdir -p build/packages build/python; \
+	cp -R packages/dse-ncodec build/packages/dse-ncodec; \
 	if [ -n "$$PYTHON_PACKAGE_VERSION" ]; then \
 		echo "$$PYTHON_PACKAGE_VERSION" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$$' || \
 			{ echo "Expected a release version like 1.2.3: $$PYTHON_PACKAGE_VERSION" >&2; exit 1; }; \
 		sed -i -E \
 			-e "s/^version = \"[^\"]*\"$$/version = \"$$PYTHON_PACKAGE_VERSION\"/" \
-			"$$stage"/packages/*/pyproject.toml; \
-	fi; \
+			build/packages/dse-ncodec/pyproject.toml; \
+	fi
+
+.do-licenses: .do-prepare
+	@set -eu; \
+	for mapping in $(LICENSE_FILES); do \
+		install -Dm644 "$(REPO_DIR)/$${mapping%%:*}" \
+			"build/packages/dse-ncodec/third_party/$${mapping#*:}"; \
+	done
+
+.do-package: .do-licenses
+	@set -eu; \
 	NCODEC_BUNDLE_LIB_DIR=/native \
-		uv build "$$stage/packages/dse-ncodec" --no-sources --wheel --out-dir "$$stage/wheel"; \
-	for wheel in "$$stage"/wheel/*.whl; do \
+		uv build build/packages/dse-ncodec --no-sources --wheel --out-dir build/wheel; \
+	for wheel in build/wheel/*.whl; do \
 		case "$$wheel" in \
 		*-linux_x86_64.whl) \
 			out=$$(uvx -q --from auditwheel --with patchelf auditwheel repair \
-				--plat manylinux_2_34_x86_64 --wheel-dir "$$stage/python" "$$wheel" 2>&1) || \
+				--plat manylinux_2_34_x86_64 --wheel-dir build/python "$$wheel" 2>&1) || \
 				{ echo "$$out" >&2; exit 1; } ;; \
-		*) mv "$$wheel" "$$stage/python/" ;; \
+		*) cp "$$wheel" build/python/ ;; \
 		esac; \
 	done; \
-	tar -czf "$$stage/dse-ncodec-python.tar.gz" -C "$$stage" python; \
+	tar -czf build/dse-ncodec-python.tar.gz -C build python; \
 	mkdir -p dist; \
 	rm -rf dist/python; \
-	mv "$$stage/python" dist/python; \
-	mv "$$stage/dse-ncodec-python.tar.gz" dist/dse-ncodec-python.tar.gz
+	cp -R build/python dist/python; \
+	cp build/dse-ncodec-python.tar.gz dist/dse-ncodec-python.tar.gz
 
-do-sync:
+.do-sync:
 	@python scripts/uv.py sync --quiet --all-packages --all-groups \
 		--upgrade-package boschglobal-dse --upgrade-package boschglobal-dse-simulation --upgrade-package boschglobal-dse-fmpy \
 		$(if $(strip $(UV_FIND_LINKS)),--refresh-package boschglobal-dse --refresh-package boschglobal-dse-simulation --refresh-package boschglobal-dse-fmpy)
@@ -115,18 +134,18 @@ do-sync:
 test: test_pytest test_e2e
 
 test_pytest: prepare-dependencies
-	@$(PYTHON_RUN) $(DEPENDENCY_WHEELS) $(PYTHON_IMAGE) $(MAKE) do-test-pytest TEST="$(TEST)"
+	@$(PYTHON_RUN) $(DEPENDENCY_WHEELS) $(PYTHON_IMAGE) $(MAKE) .do-test-pytest TEST="$(TEST)"
 
-do-test-pytest: do-sync
+.do-test-pytest: .do-sync
 	@uv run --no-sync pytest -v $(TEST)
 
-test_e2e: do-test_testscript-e2e
+test_e2e: .do-test_testscript-e2e
 
-do-testscript-image:
+.do-testscript-image:
 	@docker build --quiet --build-arg PYTHON_IMAGE='$(PYTHON_IMAGE)' \
 		--tag '$(TESTSCRIPT_PYTHON_IMAGE)' '$(CURDIR)/docker/testscript-python' >/dev/null
 
-do-test_testscript-e2e: prepare-dependencies do-testscript-image
+.do-test_testscript-e2e: prepare-dependencies .do-testscript-image
 	@test -n '$(E2E_TESTS)' || { echo "No Python e2e fixtures selected"; exit 1; }
 	@set -eu; \
 	for t in $(patsubst $(REPO_DIR)/%,%,$(E2E_TESTS)); do \
@@ -155,19 +174,19 @@ do-test_testscript-e2e: prepare-dependencies do-testscript-image
 	done
 
 lint: prepare-dependencies
-	@$(PYTHON_RUN) $(DEPENDENCY_WHEELS) $(PYTHON_IMAGE) $(MAKE) do-lint
+	@$(PYTHON_RUN) $(DEPENDENCY_WHEELS) $(PYTHON_IMAGE) $(MAKE) .do-lint
 
-do-lint: do-sync
+.do-lint: .do-sync
 	uv run --no-sync ruff check --fix .
 	uv run --no-sync ruff format .
 	uv run --no-sync mypy
 	uv run --no-sync pyright
 
 clean:
-	rm -rf build/python dist .pytest_cache .ruff_cache .mypy_cache packages/dse-ncodec/tests/out
+	rm -rf build dist .pytest_cache .ruff_cache .mypy_cache packages/dse-ncodec/tests/out
 
 cleanall: clean
-	@$(PYTHON_CLEAN_RUN) $(PYTHON_IMAGE) $(MAKE) do-cleanall
+	@$(PYTHON_CLEAN_RUN) $(PYTHON_IMAGE) $(MAKE) .do-cleanall
 	@if [ -d '$(UV_CACHE_DIR)' ]; then \
 		$(PYTHON_RUN) $(PYTHON_IMAGE) uv cache clean boschglobal-dse-ncodec; \
 	elif [ -e '$(UV_CACHE_DIR)' ]; then \
@@ -177,7 +196,7 @@ cleanall: clean
 	image_id=$$(docker image ls --quiet '$(TESTSCRIPT_PYTHON_IMAGE)'); \
 	if [ -n "$$image_id" ]; then docker image rm '$(TESTSCRIPT_PYTHON_IMAGE)'; fi
 
-do-cleanall:
+.do-cleanall:
 	rm -rf build packages/dse-ncodec/lib
 	rm -f uv.lock
 	find . -maxdepth 1 -type d \( -name .venv -o -name '.venv-*' \) \

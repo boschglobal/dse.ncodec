@@ -41,6 +41,9 @@ Run `make build examples` from the repository root first, to build the NCodec
 library and the network FMU. Run `make build` in `extra/python` to prepare the
 wheel.
 
+The build files, including the package copy, licenses, and wheels, are in
+`build/`. `make clean` removes them.
+
 The `boschglobal-dse` dependency is taken from the sibling
 `../dse.modelc/extra/python/dist/python` (run `make build` there first), before
 the package index. Set `DSE_WHEEL_DIR` to use another wheel directory (CI uses
