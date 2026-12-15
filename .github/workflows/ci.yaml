@@ -133,9 +133,17 @@ jobs:
           WHEEL_PLATFORM: ${{ matrix.wheel_platform }}
         run: make -C extra/python build
 
+      - name: Download ModelC Python wheels
+        if: matrix.package_arch == 'linux-amd64'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo boschglobal/dse.modelc \
+            --pattern 'boschglobal_dse*.whl' --dir "$RUNNER_TEMP/dse-wheels"
+
       - name: Run tests
         if: matrix.package_arch == 'linux-amd64'
-        run: make -C extra/python test
+        run: make -C extra/python test DSE_WHEEL_DIR="$RUNNER_TEMP/dse-wheels"
 
       - name: Upload Python wheels
         uses: actions/upload-artifact@v7

@@ -43,5 +43,6 @@ wheel.
 
 The `boschglobal-dse` dependency is taken from the sibling
 `../dse.modelc/extra/python/dist/python` (run `make build` there first), before
-the package index. Set `DSE_WHEEL_DIR` to use another wheel directory, or set
-it empty to use only the package index.
+the package index. Set `DSE_WHEEL_DIR` to use another wheel directory (CI uses
+the wheels of the latest dse.modelc release), or set it empty to use only the
+package index.
