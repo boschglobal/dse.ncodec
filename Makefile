@@ -240,12 +240,14 @@ do-test_cmocka-run:
 do-clean:
 	@for d in $(SUBDIRS); do ($(MAKE) -C $$d clean ); done
 	$(MAKE) -C tests/cmocka clean
+	$(MAKE) -C extra/python clean
 	rm -rf $(OSS_DIR)
 	rm -rvf *.zip
 	rm -rvf *.log
 
 do-cleanall: do-clean
 	@for d in $(SUBDIRS); do ($(MAKE) -C $$d cleanall ); done
+	$(MAKE) -C extra/python cleanall
 
 super-linter:
 	docker run --rm --volume $$(pwd):/tmp/lint \

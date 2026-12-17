@@ -9,9 +9,17 @@ exec sh $SCRIPTS/run.sh $WORK/test.py
 cmp stdout $WORK/expected.stdout
 
 -- expected.stdout --
-t=0.0005 counter=1.0 id=0x200 data=b'\x01'
-t=0.0010 counter=2.0 id=0x200 data=b'\x02'
-t=0.0015 counter=3.0 id=0x200 data=b'\x03'
+[0.0000] Signal: counter=0
+[0.0000] FMU Message RX: id=291 data=Hello
+[0.0005] Signal: counter=1
+[0.0005] SIM Message RX: id=66 data=1
+[0.0005] FMU Message RX: id=291 data=Hello
+[0.0010] Signal: counter=2
+[0.0010] SIM Message RX: id=66 data=2
+[0.0010] FMU Message RX: id=291 data=Hello
+[0.0015] Signal: counter=3
+[0.0015] SIM Message RX: id=66 data=3
+[0.0015] FMU Message RX: id=291 data=Hello
 final counter=4.0
 -- test.py --
 from dse.fmpy import Fmpy
@@ -21,9 +29,15 @@ from dse.simulation import Simulation
 
 @ncodec()
 def do_step(sim, t, dt):
-    sim.network["can"].send(0x123, b"Hello")
-    for msg in sim.network["can"].recv():
-        print(f"t={t:.4f} counter={sim.signal['counter'].value} id={msg.id:#x} data={msg.data!r}")
+    can = sim.network["can"]
+    counter = int(sim.signal["counter"].value)
+    print(f"[{t:.4f}] Signal: counter={counter}", flush=True)
+
+    for msg in can.recv():
+        data = int.from_bytes(msg.data, "little")
+        print(f"[{t:.4f}] SIM Message RX: id={msg.id:d} data={data}", flush=True)
+
+    can.send(0x123, b"Hello")
 
 
 sim = Simulation(end_time=0.002, step_size=0.0005)

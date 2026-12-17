@@ -1,0 +1,53 @@
+cd $REPODIR
+env SCRIPTS=$REPODIR/extra/python/tests/scripts
+exec sh $SCRIPTS/setup.sh
+cp $REPODIR/dse/build/_out/examples/fmu/network/fmi2/network.fmu $WORKDIR/network.fmu
+
+# TEST: Example CAN Network
+env PYTHONUNBUFFERED=1
+exec sh $SCRIPTS/run.sh -u $WORK/example.py
+cmp stdout $WORK/expected.stdout
+
+
+-- expected.stdout --
+[0.0000] Signal: counter=0
+[0.0000] FMU Message RX: id=18 data=0
+[0.0000] FMU Message RX: id=20 data=Hello World! (counter=0)
+[0.0005] Signal: counter=1
+[0.0005] SIM Message RX: id=66 data=1
+[0.0005] FMU Message RX: id=18 data=1
+[0.0005] FMU Message RX: id=20 data=Hello World! (counter=1)
+[0.0010] Signal: counter=2
+[0.0010] SIM Message RX: id=66 data=2
+[0.0010] FMU Message RX: id=18 data=2
+[0.0010] FMU Message RX: id=20 data=Hello World! (counter=2)
+[0.0015] Signal: counter=3
+[0.0015] SIM Message RX: id=66 data=3
+[0.0015] FMU Message RX: id=18 data=3
+[0.0015] FMU Message RX: id=20 data=Hello World! (counter=3)
+-- example.py --
+from dse.fmpy import fmpy_cosim
+from dse.ncodec import ncodec, CanMeta, ab
+from dse.simulation import autorun
+
+
+@autorun
+@fmpy_cosim("network.fmu", end_time=0.002, step_size=0.0005)
+@ncodec()
+def sim_step(sim, t, dt):
+    can = sim.network["can"]
+    counter = int(sim.signal["counter"].value)
+    print(f"[{t:.4f}] Signal: counter={counter}")
+
+    # Receive network messages.
+    for msg in can.recv():
+        data = int.from_bytes(msg.data, "little")
+        print(f"[{t:.4f}] SIM Message RX: id={msg.id} data={data}")
+
+    # Send a CAN message.
+    can.send(0x12, f"{counter}\x00".encode())
+
+    # Send a CAN FD message.
+    data = f"Hello World! (counter={counter})\x00".encode()
+    meta = CanMeta(frame_format=ab.PDU_CAN_FD_BASE_FRAME)
+    can.send(0x14, data, meta=meta)

@@ -8,8 +8,8 @@ exec sh $SCRIPTS/run.sh $WORK/test.py
 cmp stdout $WORK/expected.stdout
 
 -- expected.stdout --
-id=0x123 from swc=1 data=b'Hello'
-  can: format=0 interface=1
+[0.0000] PDU RX: id=291 swc=1 data=Hello
+[0.0000] PDU RX: can format=0 interface=1
 -- test.py --
 from dse import ncodec
 from dse.ncodec import CanMeta, Pdu, ab
@@ -23,5 +23,5 @@ with ncodec.open(swc_id=1, ecu_id=1) as sender, ncodec.open(swc_id=2, ecu_id=2) 
     sender.flush()
     receiver.set_stream_bytes(sender.stream_bytes())
     pdu = receiver.read()
-    print(f"id=0x{pdu.id:x} from swc={pdu.swc_id} data={pdu.data!r}")
-    print(f"  can: format={pdu.meta.frame_format} interface={pdu.meta.interface_id}")
+    print(f"[0.0000] PDU RX: id={pdu.id:d} swc={pdu.swc_id} data={pdu.data.decode()}", flush=True)
+    print(f"[0.0000] PDU RX: can format={pdu.meta.frame_format} interface={pdu.meta.interface_id}", flush=True)

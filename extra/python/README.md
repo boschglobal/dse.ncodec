@@ -18,6 +18,30 @@ python -m pip install boschglobal-dse-ncodec
 ```
 
 
+## Example
+
+```python
+from dse.fmpy import fmpy_cosim
+from dse.ncodec import ncodec, CanMeta, ab
+from dse.simulation import autorun
+
+
+@autorun
+@fmpy_cosim("network.fmu", end_time=0.002, step_size=0.0005)
+@ncodec()
+def sim_step(sim, t, dt):
+    can = sim.network["can"]
+
+    # Receive network messages.
+    for msg in can.recv():
+        data = int.from_bytes(msg.data, "little")
+        print(f"[{t:.4f}] SIM Message RX: id={msg.id} data={data}")
+
+    # Send a CAN message.
+    can.send(0x12, f"{counter}\x00".encode())
+```
+
+
 ## Development
 
 Requires Docker and Make. Run from `extra/python`:

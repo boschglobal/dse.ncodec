@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <dse/ncodec/codec.h>
@@ -154,7 +155,6 @@ FMI_EXPORT Status fmi2Reset(Component c)
 FMI_EXPORT Status fmi2DoStep(
     Component c, double time, double step, int noSetState)
 {
-    (void)time;
     (void)noSetState;
     Network* n = c;
     if (!n || step <= 0) return Error;
@@ -174,6 +174,9 @@ FMI_EXPORT Status fmi2DoStep(
     while (1) {
         NCodecPdu msg = { 0 };
         if (ncodec_read(n->rx, &msg) < 0) break;
+        printf("[%.4f] FMU Message RX: id=%u data=%s\n", time, msg.id,
+            msg.payload ? (const char*)msg.payload : "");
+        fflush(stdout);
     }
 
     /* Increment the counter. */
@@ -182,7 +185,7 @@ FMI_EXPORT Status fmi2DoStep(
     /* Send a CAN message carrying the counter. */
     uint8_t payload[1] = { (uint8_t)(uint64_t)n->counter };
     NCodecPdu msg = {
-        .id = 0x200,
+        .id = 0x42,
         .payload = payload,
         .payload_len = sizeof(payload),
         .swc_id = 42, /* Differs from the FMU's swc_id, so it is not filtered on RX. */
