@@ -164,6 +164,8 @@ typedef int32_t NCodecLoad(const char* filename, const char* hint);
 typedef NCODEC* NCodecOpen(const char* mime_type, NSTREAM* stream);
 typedef NCODEC* NCodecCreate(const char* mime_type);
 
+
+/* NCodec Function Table. */
 typedef int32_t (*NCodecConfig)(NCODEC* nc, NCodecConfigItem item);
 typedef NCodecConfigItem (*NCodecStat)(NCODEC* nc, int32_t* index);
 typedef int32_t (*NCodecWrite)(NCODEC* nc, NCodecMessage* msg);
@@ -185,6 +187,7 @@ typedef struct NCodecVTable {
 } NCodecVTable;
 
 
+/* NCodec Trace Function Table. */
 typedef enum NCodecTraceLogLevel {
     NCODEC_LOG_TRACE = 0,
     NCODEC_LOG_DEBUG,
@@ -208,14 +211,34 @@ typedef struct NCodecTraceVTable {
 } NCodecTraceVTable;
 
 
+/* NCodec Intercept Function Table. */
+typedef void* (*NCodecInterceptCreate)(NCODEC* nc);
+typedef void (*NCodecInterceptDestroy)(NCODEC* nc, void* ctx);
+typedef int32_t (*NCodecInterceptWrite)(
+    NCODEC* nc, void* ctx, NCodecMessage* msg);
+typedef int32_t (*NCodecInterceptRead)(
+    NCODEC* nc, void* ctx, NCodecMessage* msg);
+
+typedef struct NCodecInterceptVTable {
+    NCodecInterceptCreate  create;
+    NCodecInterceptDestroy destroy;
+    NCodecInterceptWrite   write;
+    NCodecInterceptRead    read;
+    void*                  ctx;
+} NCodecInterceptVTable;
+
+
+/* NCodec Instance (typically cast from NCODEC*). */
 typedef struct NCodecInstance {
-    const char*         mime_type;
-    NCodecVTable        codec;
-    NCodecStreamVTable* stream;
-    /* Trace interface (optional). */
-    NCodecTraceVTable   trace;
+    const char* mime_type;
     /* Private reference data from API user (optional). */
     void* private;
+    /* VTable interfaces. */
+    NCodecVTable          codec;
+    NCodecStreamVTable*   stream;
+    /* VTable interfaces, optional. */
+    NCodecTraceVTable     trace;
+    NCodecInterceptVTable intercept;
 } NCodecInstance;
 
 
